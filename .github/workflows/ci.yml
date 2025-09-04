@@ -1,0 +1,59 @@
+name: gha-sandbox
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    name: blah
+    runs-on: ubuntu-22.04
+    steps:
+
+      - name: Set up non-interactive environment
+        run: |
+          echo "DEBIAN_FRONTEND=noninteractive" >> $GITHUB_ENV
+          echo "APT_ARCHIVES=/tmp/apt-archives" >> $GITHUB_ENV
+        shell: bash
+
+      - name: Clone repo
+        uses: actions/checkout@v5
+
+      # - name: Restore pip cache
+      #   id: cache-pip-restore
+      #   uses: actions/cache/restore@v4
+      #   with:
+      #     key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+      #     path: ~/.cache/pip
+      #
+      # - name: Save pip cache
+      #   id: cache-pip-save
+      #   if: always() && steps.cache-pip-restore.outputs.cache-hit != 'true'
+      #   uses: actions/cache/save@v4
+      #   with:
+      #     key: ${{ steps.cache-pip-restore.outputs.cache-primary-key }}
+      #     path: ~/.cache/pip
+      #
+      # - name: Install pip dependencies
+      #   run: pip install -r requirements.txt
+
+      - name: Restore apt archives
+        uses: actions/cache/restore@v4
+        with:
+          key: ${{ runner.os }}-apt-${{ hashFiles('**/apt-packages.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-apt-
+          path: ${APT_ARCHIVES}
+
+      - name: Install apt dependencies
+        run: |
+          mkdir -p ${APT_ARCHIVES}
+          echo "Dir::Cache::Archives \"${APT_ARCHIVES}\";" | sudo tee /etc/apt/apt.conf.d/99-custom-cache
+          sudo apt-get update
+          xargs sudo apt install -y --no-install-recommends < apt-packages.txt
+
+      - name: Save apt archives
+        uses: actions/cache/save@v4
+        with:
+          key: ${{ runner.os }}-apt-${{ hashFiles('**/apt-packages.txt') }}
+          path: ${APT_ARCHIVES}
