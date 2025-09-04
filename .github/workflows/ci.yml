@@ -38,6 +38,7 @@ jobs:
       #   run: pip install -r requirements.txt
 
       - name: Restore apt archives
+        id: cache-apt-restore
         uses: actions/cache/restore@v4
         with:
           key: ${{ runner.os }}-apt-${{ hashFiles('**/apt-packages.txt') }}
@@ -53,7 +54,8 @@ jobs:
           xargs sudo apt install -y --no-install-recommends < apt-packages.txt
 
       - name: Save apt archives
+        id: cache-apt-save
         uses: actions/cache/save@v4
         with:
-          key: ${{ runner.os }}-apt-${{ hashFiles('**/apt-packages.txt') }}
+          key: ${{ steps.cache-apt-restore.outputs.cache-primary-key }}
           path: ${APT_ARCHIVES}
